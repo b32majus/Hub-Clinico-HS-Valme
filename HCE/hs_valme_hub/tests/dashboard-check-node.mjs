@@ -143,9 +143,9 @@ function run() {
   const rowsMissing = getPatientRows(base, 'AN0000000000');
   assert(rowsMissing.length === 0, 'Expected 0 rows for unknown NUSHA');
 
-  // Derived IHS-4 consistency (v2 includes draining fistulas)
-  assert(DERIVED.ihs4Score({ n: 1, a: 1, f: 1, fd: 1 }) === 11, 'IHS-4 v2 score derivation mismatch');
-  assert(DERIVED.ihs4Score({ n: 2, a: 1, f: 1, fd: 0 }) === 8, 'IHS-4 score without fd mismatch');
+  // Derived IHS-4 consistency (only draining tunnels contribute)
+  assert(DERIVED.ihs4Score({ n: 1, a: 1, f: 1, fd: 1 }) === 7, 'IHS-4 v2 score derivation mismatch');
+  assert(DERIVED.ihs4Score({ n: 2, a: 1, f: 1, fd: 0 }) === 4, 'IHS-4 score without fd mismatch');
   assert(DERIVED.ihs4Grade(3) === 'Leve', 'IHS-4 grade leve mismatch');
   assert(DERIVED.ihs4Grade(6) === 'Moderado', 'IHS-4 grade moderado mismatch');
   assert(DERIVED.ihs4Grade(11) === 'Grave', 'IHS-4 grade grave mismatch');

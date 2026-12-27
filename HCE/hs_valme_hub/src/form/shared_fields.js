@@ -215,7 +215,7 @@ export function renderIhsSection() {
     const counters = IHS_LESION_TYPES.map(type => `
       <div class="ihs-counter">
         <span class="ihs-counter__label ihs-counter__label--${type.key}">${type.shortLabel}</span>
-        <input type="number" class="form-input" data-field="ihs_${region.key}_${type.key}" min="0" value="0">
+        <input type="number" class="form-input" data-field="ihs_${region.key}_${type.key}" min="0" placeholder="0">
       </div>
     `).join('');
     return `
@@ -231,7 +231,8 @@ export function renderIhsSection() {
       <div class="form-section__header">REGIONES AFECTAS E IHS4</div>
       <div class="form-section__body open">
         <div class="form-hint" style="margin-bottom:var(--space-4);">
-          IHS4 = Nodulos x 1 + Abscesos x 2 + Fistulas drenantes x 4 | Leve &lt; 4 | Moderado 4-10 | Grave &gt; 10
+          IHS4 = nódulos inflamatorios + 2 × abscesos + 4 × fístulas drenantes (FD). F = fístulas no drenantes, sin puntuación. Registre cada lesión una sola vez.<br>
+          Leve 0–3 · Moderado 4–10 · Grave desde 11. Complete el recuento. Al anotar N, A o FD, las demás celdas vacías cuentan como cero. Para indicar ausencia de actividad, escriba un cero en N.
         </div>
         <div class="ihs-grid">${regions}</div>
         <div class="form-grid form-grid--3" style="margin-bottom:var(--space-5);">
@@ -243,13 +244,13 @@ export function renderIhsSection() {
           <div class="ihs-totals__chips">
             <span class="ihs-chip">Nodulos: <strong data-ihs-total="n">0</strong></span>
             <span class="ihs-chip">Abscesos: <strong data-ihs-total="a">0</strong></span>
-            <span class="ihs-chip">Fistulas: <strong data-ihs-total="f">0</strong></span>
-            <span class="ihs-chip">FD: <strong data-ihs-total="fd">0</strong></span>
+            <span class="ihs-chip">F no drenantes: <strong data-ihs-total="f">0</strong></span>
+            <span class="ihs-chip">FD drenantes: <strong data-ihs-total="fd">0</strong></span>
           </div>
           <div class="ihs-score">
             <div class="ihs-score__label">IHS4 SCORE</div>
-            <div class="ihs-score__value" data-ihs-score="0">0</div>
-            <div data-ihs-grade>Leve</div>
+            <div class="ihs-score__value" data-ihs-score>—</div>
+            <div data-ihs-grade></div>
           </div>
         </div>
       </div>
@@ -265,14 +266,14 @@ export function renderEcoSection() {
         <div class="form-grid">
           ${formGroup('Nodulos (calculo IHS4 Ecografico)', `<input type="number" class="form-input" data-field="eco_nodulos" min="0" data-calc-eco>`)}
           ${formGroup('Abscesos (calculo IHS4 Ecografico)', `<input type="number" class="form-input" data-field="eco_abscesos" min="0" data-calc-eco>`)}
-          ${formGroup('Fistulas (calculo IHS4 Ecografico)', `<input type="number" class="form-input" data-field="eco_fistulas" min="0" data-calc-eco>`)}
+          ${formGroup('Fístulas ecográficas (recuento total)', `<input type="number" class="form-input" data-field="eco_fistulas" min="0" data-calc-eco>`)}
           ${formGroup('Hallazgos ecograficos', `<textarea class="form-textarea" data-field="eco_hallazgos" rows="3" placeholder="Describa los hallazgos ecograficos relevantes"></textarea>`)}
         </div>
         <div class="prom-summary" style="margin-top:var(--space-4);">
           <div class="prom-summary__card">
-            <div class="prom-summary__title">IHS-4 Ecografico</div>
-            <div class="prom-summary__value" data-eco-score="0">0</div>
-            <div class="prom-summary__hint" data-eco-grade>Leve</div>
+            <div class="prom-summary__title">Índice ecográfico local (distinto del IHS4 clínico)</div>
+            <div class="prom-summary__value" data-eco-score>—</div>
+            <div class="prom-summary__hint" data-eco-grade></div>
           </div>
         </div>
       </div>
@@ -524,6 +525,22 @@ export function renderPatientSelector(base) {
   `;
 }
 
+// Misma lectura para el resultado en pantalla y la fila TSV.
+function clinicalScore(container, totals) {
+  const fields = [...container.querySelectorAll('.ihs-counter input')];
+  const evaluated = fields.some(el => !el.dataset.field.endsWith('_f') && el.value !== '');
+  if (!evaluated || fields.some(el => !el.validity.valid)) return '';
+  return DERIVED.ihs4Score(totals);
+}
+
+function ultrasoundScore(container) {
+  const read = key => {
+    const field = container.querySelector(`[data-field="eco_${key}"]`);
+    return field && field.value !== '' && field.validity.valid ? field.valueAsNumber : null;
+  };
+  return DERIVED.ecoScore({ n: read('nodulos'), a: read('abscesos'), f: read('fistulas') });
+}
+
 export function bindFormInteractions(container) {
   // Section collapse
   container.querySelectorAll('.form-section__header').forEach(header => {
@@ -597,10 +614,10 @@ export function bindFormInteractions(container) {
       const el = container.querySelector(`[data-ihs-total="${key}"]`);
       if (el) el.textContent = totals[key];
     }
-    const score = DERIVED.ihs4Score(totals);
+    const score = clinicalScore(container, totals);
     const grade = DERIVED.ihs4Grade(score);
     const scoreEl = container.querySelector('[data-ihs-score]');
-    if (scoreEl) scoreEl.textContent = score;
+    if (scoreEl) scoreEl.textContent = score === '' ? '—' : score;
     const gradeEl = container.querySelector('[data-ihs-grade]');
     if (gradeEl) gradeEl.textContent = grade;
   };
@@ -613,13 +630,10 @@ export function bindFormInteractions(container) {
 
   // Eco score
   const updateEco = () => {
-    const n = parseInt(container.querySelector('[data-field="eco_nodulos"]')?.value || 0, 10);
-    const a = parseInt(container.querySelector('[data-field="eco_abscesos"]')?.value || 0, 10);
-    const f = parseInt(container.querySelector('[data-field="eco_fistulas"]')?.value || 0, 10);
-    const score = DERIVED.ihs4Score({ n, a, f });
+    const score = ultrasoundScore(container);
     const grade = DERIVED.ihs4Grade(score);
     const scoreEl = container.querySelector('[data-eco-score]');
-    if (scoreEl) scoreEl.textContent = score;
+    if (scoreEl) scoreEl.textContent = score === '' ? '—' : score;
     const gradeEl = container.querySelector('[data-eco-grade]');
     if (gradeEl) gradeEl.textContent = grade;
   };
@@ -800,15 +814,13 @@ export function collectFormData(container, opts = {}) {
   payload.ihs_total_a = ihsTotals.a;
   payload.ihs_total_f = ihsTotals.f;
   payload.ihs_total_fd = ihsTotals.fd;
-  payload.ihs4_total = DERIVED.ihs4Score(ihsTotals);
+  payload.ihs4_total = clinicalScore(container, ihsTotals);
+  if (payload.ihs4_total === '') {
+    payload.ihs_total_n = payload.ihs_total_a = payload.ihs_total_fd = '';
+  }
   payload.ihs4_gravedad = DERIVED.ihs4Grade(payload.ihs4_total);
 
-  const ecoTotals = {
-    n: parseInt(payload.eco_nodulos || 0, 10),
-    a: parseInt(payload.eco_abscesos || 0, 10),
-    f: parseInt(payload.eco_fistulas || 0, 10)
-  };
-  payload.eco_ihs4 = DERIVED.ihs4Score(ecoTotals);
+  payload.eco_ihs4 = ultrasoundScore(container);
   payload.eco_gravedad = DERIVED.ihs4Grade(payload.eco_ihs4);
 
   payload.imc = DERIVED.imc({ pesoKg: payload.peso_kg, tallaM: payload.talla_m });

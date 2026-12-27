@@ -94,10 +94,12 @@ La hoja de destino (`hoja_destino`) se deriva del campo `consulta`:
 ### 7.1 IHS-4 clinico y ecografico
 
 ```
-IHS-4 = nodulos * 1 + abscesos * 2 + (fistulas + fistulas_drenantes) * 4
+IHS-4 clínico = nódulos inflamatorios + abscesos * 2 + fístulas drenantes * 4
 ```
 
-En la formula v2 `f` y `fd` tienen el mismo peso (4). Las historias con `fd > 0` pueden mostrar un IHS-4 superior al calculado con la formula legacy; esto es la correccion de integridad documentada.
+En visitas nuevas, `f` registra las fístulas no drenantes sin puntuarlas. Solo `fd` aporta cuatro puntos por lesión. [Guía española de 2026, §5.3](https://static.elsevier.es/actasdermo/spanish/S0001731026000499.pdf#page=8). Se conservan las columnas y los totales históricos, sin reinterpretar el antiguo campo `f`. La puntuación clínica se activa al registrar un valor en N, A o FD, incluido un cero explícito. Las demás celdas del mapa se contabilizan como cero una vez iniciada la exploración.
+
+El cálculo ecográfico local es independiente. Los tres recuentos ecográficos deben ser explícitos. El campo ecográfico de fístulas no distingue drenaje y nunca alimenta el IHS-4 clínico.
 
 Gravedad:
 
