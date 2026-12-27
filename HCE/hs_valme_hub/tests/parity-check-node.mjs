@@ -141,7 +141,7 @@ function makeBasePayload() {
   payload.ihs_total_a = String(totals.a);
   payload.ihs_total_f = String(totals.f);
   payload.ihs_total_fd = String(totals.fd);
-  const score = totals.n + totals.a * 2 + (totals.f + totals.fd) * 4;
+  const score = totals.n + totals.a * 2 + totals.fd * 4;
   payload.ihs4_total = String(score);
   payload.ihs4_gravedad = score < 4 ? 'Leve' : score <= 10 ? 'Moderado' : 'Grave';
 

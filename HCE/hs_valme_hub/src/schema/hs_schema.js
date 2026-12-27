@@ -292,10 +292,19 @@ export const VALIDATORS = {
 };
 
 export const DERIVED = {
-  ihs4Score({ n = 0, a = 0, f = 0, fd = 0 }) {
-    return n + a * 2 + (f + fd) * 4;
+  // IHS4 clínico. DOI 10.1111/bjd.15748. El recuento f se conserva fuera del índice.
+  ihs4Score({ n = 0, a = 0, fd = 0 }) {
+    if (![n, a, fd].every(v => Number.isSafeInteger(v) && v >= 0)) return '';
+    const score = n + a * 2 + fd * 4;
+    return Number.isSafeInteger(score) ? score : '';
+  },
+  ecoScore({ n, a, f }) {
+    // Medida ecográfica local previa, independiente del IHS4 clínico.
+    if (![n, a, f].every(v => Number.isSafeInteger(v) && v >= 0)) return '';
+    return n + 2 * a + 4 * f;
   },
   ihs4Grade(score) {
+    if (score === '' || score == null) return '';
     if (score < 4) return 'Leve';
     if (score <= 10) return 'Moderado';
     return 'Grave';

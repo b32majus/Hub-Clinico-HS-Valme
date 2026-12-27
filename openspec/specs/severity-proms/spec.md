@@ -24,19 +24,19 @@ The system MUST capture `eva_prurito`, `eva_olor`, and `eva_supuracion` as 0-10 
 
 ### Requirement: IHS4 draining-fistula weight
 
-The system MUST calculate the clinical IHS4 score as `n + a*2 + (f + fd)*4`, where `fd` (draining fistula) counts with the same weight as `f`.
+The system MUST calculate clinical IHS4 as `n + a*2 + fd*4`. Non-draining tunnels (`f`) remain available by region but do not score. See [Spanish guideline §5.3](https://static.elsevier.es/actasdermo/spanish/S0001731026000499.pdf#page=8).
 
-#### Scenario: Draining fistula counts
+#### Scenario: Only draining tunnels count
 
 - GIVEN a region has `n=1`, `a=1`, `f=1`, `fd=1`
-- WHEN the IHS4 score is derived
-- THEN the contribution is `1 + 2 + (1+1)*4 = 11`.
+- WHEN the clinical IHS4 is calculated
+- THEN the contribution is `1 + 2 + 4 = 7` and both tunnel counts are retained.
 
-#### Scenario: Existing visits with fd increase
+#### Scenario: Historical scores remain unchanged
 
-- GIVEN a historical row with `fd > 0`
-- WHEN the dashboard recalculates IHS4
-- THEN the score uses the new formula and reflects the higher total.
+- GIVEN a previously exported row
+- WHEN a dashboard displays that visit
+- THEN the original total is retained without reinterpreting historical `f` counts.
 
 ### Requirement: Same-region fistula warning
 
@@ -59,7 +59,7 @@ The system MUST show a non-blocking warning when both `f` and `fd` are marked fo
 ### Requirement: IHS4 formula excluding draining fistulas
 
 (Reason: The legacy formula `n + a*2 + f*4` ignored `fd`, contradicting clinical intent and the existing data contract wording.)
-(Migration: Dashboards, KPIs, and tests MUST use `n + a*2 + (f + fd)*4`. Clinicians MUST be informed that historical IHS4 totals may increase when `fd` was recorded.)
+(Migration: preserve existing totals. Use only draining tunnels for new clinical scores.)
 
 ## RENAMED Requirements
 
